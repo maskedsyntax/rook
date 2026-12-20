@@ -70,10 +70,10 @@ public struct Config: Equatable, Sendable {
 
     public static let `default`: Config = {
         // DefaultBindings is covered by a test, so these can't fail at runtime.
-        let bindings = DefaultBindings.all.map { shortcut, action in
-            Binding(shortcut: shortcut, combo: try! KeyCombo.parse(shortcut), command: .snap(action))
-        } + DefaultBindings.tiling.map { shortcut, action in
+        let bindings = DefaultBindings.tiling.map { shortcut, action in
             Binding(shortcut: shortcut, combo: try! KeyCombo.parse(shortcut), command: .tile(action))
+        } + DefaultBindings.all.map { shortcut, action in
+            Binding(shortcut: shortcut, combo: try! KeyCombo.parse(shortcut), command: .snap(action))
         }
         return Config(gaps: Gaps(outer: 8, inner: 8), almostMaximize: 0.9, resizeStep: 40, bindings: bindings)
     }()

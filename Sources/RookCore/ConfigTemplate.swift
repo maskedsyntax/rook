@@ -6,23 +6,31 @@ extension Config {
     # If the file has an error, rook keeps the last working config and shows
     # the problem in the menu bar.
 
-    # Space around and between snapped windows, in points.
+    # Space around and between windows, in points.
     # A single number sets both: gaps = 8
     gaps = { outer = 8, inner = 8 }
 
-    # Fraction of the screen that "almost-maximize" covers.
-    almost_maximize = 0.9
-
-    # Points added/removed on each side by "larger" / "smaller".
-    resize_step = 40
-
-    # Seconds a window takes to slide into place when snapped or tiled.
+    # Seconds a window takes to slide into place when tiled or snapped.
     # 0 places windows instantly.
     animation_duration = 0.2
     # Apps that redraw too slowly to resize smoothly: they glide into place and
     # change size in one step. Chromium and Electron apps (Chrome, Brave, Slack,
     # VS Code…) are detected automatically; list any others by bundle id.
     animation_move_only = []
+
+    # Snapping floating windows: the fraction of the screen "almost-maximize"
+    # covers, and the points "larger" / "smaller" add or remove on each side.
+    almost_maximize = 0.9
+    resize_step = 40
+
+    [tiling]
+    # Every window on a display shares the screen, and a new window splits the
+    # focused one in two. globe+y turns tiling off and on until rook restarts;
+    # set this to false to start with it off.
+    enabled = true
+    # Apps whose windows always float, by bundle id
+    # (osascript -e 'id of app "Calculator"').
+    float = []
 
     [drag]
     # Mouse features. Both are off by default; with both off rook never
@@ -39,14 +47,6 @@ extension Config {
     # resize from the nearest corner. e.g. "ctrl+cmd", or "none" to disable.
     modifier = "none"
 
-    [tiling]
-    # Auto-tiling: every window on a display shares the screen, and a new
-    # window splits the focused one in two. globe+y turns it off and on until
-    # rook restarts; set this to false to start with tiling off.
-    enabled = true
-    # Apps whose windows always float, by bundle id.
-    float = []
-
     # Shortcuts. This table replaces the built-in defaults entirely:
     # delete a line to drop that shortcut, or set it to "none".
     #
@@ -54,19 +54,35 @@ extension Config {
     # Keys: a-z, 0-9, left/right/up/down, return, space, tab, delete, escape,
     #       f1-f12, minus, equal, [ ] ; ' , . / \ `
     #
-    # Actions:
-    #   left-half right-half top-half bottom-half
-    #   left-third center-third right-third left-two-thirds right-two-thirds
-    #   top-left top-right bottom-left bottom-right
-    #   maximize almost-maximize center larger smaller restore
-    #   next-display previous-display reload-config
-    #   layout:<name>   (apply a saved layout, see the end of this file)
+    # Tiling actions:
     #   focus-left focus-right focus-up focus-down
     #   swap-left swap-right swap-up swap-down
     #   toggle-orientation toggle-float toggle-tiling
     #
-    # Pressing left-half / right-half again cycles ½ → ⅔ → ⅓.
+    # Snapping actions (a tiled window floats first):
+    #   left-half right-half top-half bottom-half
+    #   left-third center-third right-third left-two-thirds right-two-thirds
+    #   top-left top-right bottom-left bottom-right
+    #   maximize almost-maximize center larger smaller restore
+    #   next-display previous-display
+    #
+    # Other: reload-config, layout:<name> (apply a saved layout, see below)
     [keys]
+    # Tiling. If a tap on 🌐 alone opens the emoji picker, set System Settings
+    # > Keyboard > "Press 🌐 key to" to "Do Nothing".
+    "globe+left" = "focus-left"
+    "globe+right" = "focus-right"
+    "globe+up" = "focus-up"
+    "globe+down" = "focus-down"
+    "globe+shift+left" = "swap-left"
+    "globe+shift+right" = "swap-right"
+    "globe+shift+up" = "swap-up"
+    "globe+shift+down" = "swap-down"
+    "globe+o" = "toggle-orientation"
+    "globe+g" = "toggle-float"
+    "globe+y" = "toggle-tiling"
+
+    # Snapping. Pressing left-half / right-half again cycles ½ → ⅔ → ⅓.
     "ctrl+alt+left" = "left-half"
     "ctrl+alt+right" = "right-half"
     "ctrl+alt+up" = "top-half"
@@ -92,20 +108,6 @@ extension Config {
 
     "ctrl+alt+cmd+right" = "next-display"
     "ctrl+alt+cmd+left" = "previous-display"
-
-    # Tiling. If a tap on 🌐 alone opens the emoji picker, set System Settings
-    # > Keyboard > "Press 🌐 key to" to "Do Nothing".
-    "globe+left" = "focus-left"
-    "globe+right" = "focus-right"
-    "globe+up" = "focus-up"
-    "globe+down" = "focus-down"
-    "globe+shift+left" = "swap-left"
-    "globe+shift+right" = "swap-right"
-    "globe+shift+up" = "swap-up"
-    "globe+shift+down" = "swap-down"
-    "globe+o" = "toggle-orientation"
-    "globe+g" = "toggle-float"
-    "globe+y" = "toggle-tiling"
     # "ctrl+alt+1" = "layout:coding"
 
     # Layouts: named arrangements of apps you apply with a shortcut or from the
@@ -125,7 +127,8 @@ extension Config {
     #
     # A title picks one of an app's windows: title = "Inbox"
 
-    # Rules: place new windows of an app automatically when they open.
+    # Rules: place new windows of an app automatically when they open. Apps
+    # with a rule float instead of tiling, so the rule decides where they go.
     #
     # [[rules]]
     # app = "com.apple.Terminal"

@@ -106,12 +106,12 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
-        let toggle = action("Enabled", #selector(toggleEnabled))
-        toggle.state = s.enabled ? .on : .off
-        menu.addItem(toggle)
         let tiling = s.enabled && s.trusted ? action("Tile Windows", #selector(toggleTiling)) : disabled("Tile Windows")
         tiling.state = s.tiling ? .on : .off
         menu.addItem(tiling)
+        let toggle = action("Enabled", #selector(toggleEnabled))
+        toggle.state = s.enabled ? .on : .off
+        menu.addItem(toggle)
 
         menu.addItem(.separator())
         let layoutsItem = NSMenuItem(title: "Layouts", action: nil, keyEquivalent: "")

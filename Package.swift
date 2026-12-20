@@ -11,7 +11,7 @@ let package = Package(
         .package(url: "https://github.com/LebJe/TOMLKit", exact: "0.6.0"),
     ],
     targets: [
-        // Pure logic: geometry, snap math, key parsing, window memory, config. No AppKit.
+        // Pure logic: tile tree, geometry, snap math, key parsing, config. No AppKit.
         .target(name: "RookCore", dependencies: ["TOMLKit"]),
         // Accessibility API wrappers + display enumeration.
         .target(name: "RookAX", dependencies: ["RookCore"]),
