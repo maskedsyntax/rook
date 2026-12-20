@@ -50,17 +50,27 @@ private func failure(_ source: String) -> ConfigError? {
         #expect(c.bindings.map(\.shortcut) == ["cmd+alt+h", "cmd+alt+l", "cmd+alt+r"])
     }
 
+    @Test func animationDuration() throws {
+        #expect(try parsed("animation_duration = 0").config.animationDuration == 0)
+        #expect(try parsed("animation_duration = 0.35").config.animationDuration == 0.35)
+        #expect(failure("animation_duration = 2")?.message.contains("animation_duration") == true)
+        #expect(failure("animation_duration = -0.1") != nil)
+        #expect(try parsed("animation_move_only = [\"com.apple.Safari\"]").config.animationMoveOnly == ["com.apple.Safari"])
+        #expect(failure("animation_move_only = \"com.apple.Safari\"")?.message.contains("animation_move_only") == true)
+    }
+
     @Test func tilingSection() throws {
         let c = try parsed("""
             [tiling]
-            enabled = true
+            enabled = false
             float = ["com.apple.calculator"]
 
             [keys]
             "globe+left" = "focus-left"
             "fn+shift+y" = "toggle-tiling"
             """).config
-        #expect(c.tiling.enabled)
+        #expect(!c.tiling.enabled)
+        #expect(Config.default.tiling.enabled)
         #expect(c.tiling.float == ["com.apple.calculator"])
         #expect(c.bindings.map(\.command) == [.tile(.focusLeft), .tile(.toggleTiling)])
         #expect(c.bindings[0].combo.modifiers == .globe)

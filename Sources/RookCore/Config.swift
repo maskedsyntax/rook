@@ -52,6 +52,11 @@ public struct Config: Equatable, Sendable {
     public var gaps: Gaps
     public var almostMaximize: CGFloat
     public var resizeStep: CGFloat
+    /// Seconds a window takes to slide to its new place. 0 = instant.
+    public var animationDuration: Double = 0.2
+    /// Bundle ids that only glide, resizing in one step. Chromium and
+    /// Electron apps are detected without being listed.
+    public var animationMoveOnly: [String] = []
     public var bindings: [Binding]
     public var drag: DragConfig = DragConfig()
     public var tiling: TilingConfig = TilingConfig()
@@ -97,7 +102,7 @@ public struct DragConfig: Equatable, Sendable {
 public struct TilingConfig: Equatable, Sendable {
     /// Whether tiling is on at launch. The toggle-tiling shortcut flips it
     /// until the next launch or config change.
-    public var enabled: Bool = false
+    public var enabled: Bool = true
     /// Bundle ids whose windows are never tiled.
     public var float: [String] = []
 
@@ -138,7 +143,7 @@ public struct LayoutFile: Sendable {
 
 extension Config {
     static let reservedKeys: Set<String> = []
-    static let knownKeys: Set<String> = ["gaps", "almost_maximize", "resize_step", "keys", "drag", "tiling", "layouts", "rules"]
+    static let knownKeys: Set<String> = ["gaps", "almost_maximize", "resize_step", "animation_duration", "animation_move_only", "keys", "drag", "tiling", "layouts", "rules"]
 
     /// Parses a config file. Any error rejects the whole file so a half-valid
     /// config never replaces a working one. Warnings are for things that are
@@ -281,6 +286,23 @@ extension Config {
                     config.resizeStep = n
                 } else {
                     error("resize_step must be a positive number of points", key: "resize_step")
+                }
+            }
+
+            if let value = root["animation_duration"] {
+                if let n = number(value), n >= 0, n <= 1 {
+                    config.animationDuration = n
+                } else {
+                    error("animation_duration must be seconds between 0 (off) and 1, e.g. 0.2", key: "animation_duration")
+                }
+            }
+
+            if let value = root["animation_move_only"] {
+                let ids = value.array?.compactMap { $0.string }
+                if let ids, ids.count == value.array?.count {
+                    config.animationMoveOnly = ids
+                } else {
+                    error("animation_move_only must be a list of bundle ids, e.g. [\"com.apple.Safari\"]", key: "animation_move_only")
                 }
             }
 

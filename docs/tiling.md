@@ -61,7 +61,7 @@ as a modifier. Globe combos come from a keyboard `CGEventTap` instead:
 
 ```toml
 [tiling]
-enabled = true                       # initial state; 🌐Y toggles at runtime
+enabled = true                       # default; 🌐Y toggles until rook restarts
 float = ["com.apple.systempreferences", "com.apple.calculator"]
 ```
 

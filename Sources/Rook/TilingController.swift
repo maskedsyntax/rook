@@ -28,6 +28,7 @@ final class TilingController {
     private(set) var isActive = false
 
     private let tracker = WindowTracker()
+    private let animator = WindowAnimator.shared
     private var trees: [TreeKey: TileTree<CGWindowID>] = [:]
     private var windows: [CGWindowID: AXWindow] = [:]
     /// Floated by hand (toggle-float, or a snap on a tiled window), with owner.
@@ -252,6 +253,7 @@ final class TilingController {
             // Windows on hidden Spaces aren't on screen; leave them be.
             for (id, window) in windows where window.pid == pid && !ids.contains(id) {
                 guard let key = key(of: id), showing[key] != nil else { continue }
+                Log.tiling.info("untile \(id) (pid \(pid))")
                 remove(id)
                 dirty.insert(key)
             }
@@ -263,6 +265,7 @@ final class TilingController {
             guard let window = added[id] else { continue }
             // A window moved here from another Space leaves its old tree.
             if let old = remove(id) { dirty.insert(old) }
+            Log.tiling.info("tile \(id) (pid \(window.pid))")
             add(window, id: id)
             if let key = key(of: id) { dirty.insert(key) }
         }
@@ -280,7 +283,8 @@ final class TilingController {
                     guard let self, self.isActive else { return }
                     if NSEvent.pressedMouseButtons != 0 { return check() }
                     self.frameChecks.remove(id)
-                    guard let window = self.windows[id] else { return }
+                    // Its own animation moves it; the end of that records `applied`.
+                    guard let window = self.windows[id], !self.animator.isAnimating(id) else { return }
                     if window.isFullscreen || window.isMinimized {
                         self.dirtyPIDs.insert(window.pid)
                         self.scheduleReconcile()
@@ -385,21 +389,25 @@ final class TilingController {
             let area = engine.usableArea(display.visibleFrame)
             for (id, target) in tree.frames(in: area, gap: engine.gaps.inner) {
                 guard let window = windows[id] else { continue }
-                if let current = window.frame, current.isApproximately(target, tolerance: 1) {
+                if animator.target(of: id) == target { continue }
+                if !animator.isAnimating(id), let current = window.frame, current.isApproximately(target, tolerance: 1) {
                     applied[id] = current
                     continue
                 }
-                var final = window.setFrame(target) ?? target
-                // Minimum sizes and size increments: keep it flush with the
-                // screen edges its tile touches, else centred in the tile.
-                if !final.isApproximately(target, tolerance: 1) {
-                    let fixed = SnapEngine.reanchor(actual: final, target: target, area: area)
-                    if !fixed.isApproximately(final, tolerance: 1) {
-                        window.setPosition(fixed.origin)
-                        final = window.frame ?? fixed
+                animator.animate(window, to: target) { [weak self] accepted in
+                    guard let self, self.windows[id] != nil else { return }
+                    var final = accepted ?? target
+                    // Minimum sizes and size increments: keep it flush with the
+                    // screen edges its tile touches, else centred in the tile.
+                    if !final.isApproximately(target, tolerance: 1) {
+                        let fixed = SnapEngine.reanchor(actual: final, target: target, area: area)
+                        if !fixed.isApproximately(final, tolerance: 1) {
+                            window.setPosition(fixed.origin)
+                            final = window.frame ?? fixed
+                        }
                     }
+                    self.applied[id] = final
                 }
-                applied[id] = final
             }
         }
     }
