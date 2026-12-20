@@ -50,6 +50,28 @@ private func failure(_ source: String) -> ConfigError? {
         #expect(c.bindings.map(\.shortcut) == ["cmd+alt+h", "cmd+alt+l", "cmd+alt+r"])
     }
 
+    @Test func tilingSection() throws {
+        let c = try parsed("""
+            [tiling]
+            enabled = true
+            float = ["com.apple.calculator"]
+
+            [keys]
+            "globe+left" = "focus-left"
+            "fn+shift+y" = "toggle-tiling"
+            """).config
+        #expect(c.tiling.enabled)
+        #expect(c.tiling.float == ["com.apple.calculator"])
+        #expect(c.bindings.map(\.command) == [.tile(.focusLeft), .tile(.toggleTiling)])
+        #expect(c.bindings[0].combo.modifiers == .globe)
+    }
+
+    @Test func tilingErrors() {
+        #expect(failure("[tiling]\nenabled = 1")?.message.contains("tiling.enabled") == true)
+        #expect(failure("[tiling]\nfloat = [1]")?.message.contains("tiling.float") == true)
+        #expect(failure("[keys]\n\"globe+o\" = \"toggle-orientaton\"")?.message.contains("toggle-orientation") == true)
+    }
+
     @Test func noneDisablesBinding() throws {
         let c = try parsed("""
             [keys]

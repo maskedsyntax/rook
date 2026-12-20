@@ -31,10 +31,17 @@ extension Config {
     # resize from the nearest corner. e.g. "ctrl+cmd", or "none" to disable.
     modifier = "none"
 
+    [tiling]
+    # Auto-tiling: every window on a display shares the screen, and a new
+    # window splits the focused one in two. globe+y turns it on and off.
+    enabled = false
+    # Apps whose windows always float, by bundle id.
+    float = []
+
     # Shortcuts. This table replaces the built-in defaults entirely:
     # delete a line to drop that shortcut, or set it to "none".
     #
-    # Modifiers: ctrl, alt (opt), shift, cmd
+    # Modifiers: ctrl, alt (opt), shift, cmd, globe (the 🌐 / fn key)
     # Keys: a-z, 0-9, left/right/up/down, return, space, tab, delete, escape,
     #       f1-f12, minus, equal, [ ] ; ' , . / \ `
     #
@@ -45,6 +52,9 @@ extension Config {
     #   maximize almost-maximize center larger smaller restore
     #   next-display previous-display reload-config
     #   layout:<name>   (apply a saved layout, see the end of this file)
+    #   focus-left focus-right focus-up focus-down
+    #   swap-left swap-right swap-up swap-down
+    #   toggle-orientation toggle-float toggle-tiling
     #
     # Pressing left-half / right-half again cycles ½ → ⅔ → ⅓.
     [keys]
@@ -73,6 +83,20 @@ extension Config {
 
     "ctrl+alt+cmd+right" = "next-display"
     "ctrl+alt+cmd+left" = "previous-display"
+
+    # Tiling. If a tap on 🌐 alone opens the emoji picker, set System Settings
+    # > Keyboard > "Press 🌐 key to" to "Do Nothing".
+    "globe+left" = "focus-left"
+    "globe+right" = "focus-right"
+    "globe+up" = "focus-up"
+    "globe+down" = "focus-down"
+    "globe+shift+left" = "swap-left"
+    "globe+shift+right" = "swap-right"
+    "globe+shift+up" = "swap-up"
+    "globe+shift+down" = "swap-down"
+    "globe+o" = "toggle-orientation"
+    "globe+g" = "toggle-float"
+    "globe+y" = "toggle-tiling"
     # "ctrl+alt+1" = "layout:coding"
 
     # Layouts: named arrangements of apps you apply with a shortcut or from the

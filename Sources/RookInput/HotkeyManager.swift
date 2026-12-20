@@ -18,15 +18,19 @@ public final class HotkeyManager {
 
     public enum RegistrationError: Error, CustomStringConvertible {
         case alreadyTaken(KeyCombo)
+        /// Carbon can't express fn: registering would bind the combo without it.
+        case globeUnsupported(KeyCombo)
 
         public var description: String {
             switch self {
             case .alreadyTaken(let combo): return "'\(combo)' is already used by another app or the system"
+            case .globeUnsupported(let combo): return "'\(combo)': globe shortcuts aren't supported yet"
             }
         }
     }
 
     public func register(_ combo: KeyCombo, handler: @escaping @MainActor () -> Void) throws(RegistrationError) {
+        guard !combo.modifiers.contains(.globe) else { throw .globeUnsupported(combo) }
         installHandlerIfNeeded()
         let id = nextID
         nextID += 1

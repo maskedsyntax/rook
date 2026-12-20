@@ -26,13 +26,15 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         /// Layout names, with the shortcut that applies each, if any.
         public var layouts: [(name: String, shortcut: String?)]
         public var launchAtLogin: Bool
+        public var tiling: Bool
 
-        public init(enabled: Bool, trusted: Bool, notices: [Notice] = [], layouts: [(name: String, shortcut: String?)] = [], launchAtLogin: Bool = false) {
+        public init(enabled: Bool, trusted: Bool, notices: [Notice] = [], layouts: [(name: String, shortcut: String?)] = [], launchAtLogin: Bool = false, tiling: Bool = false) {
             self.enabled = enabled
             self.trusted = trusted
             self.notices = notices
             self.layouts = layouts
             self.launchAtLogin = launchAtLogin
+            self.tiling = tiling
         }
 
         var hasErrors: Bool { notices.contains { $0.kind == .error } }
@@ -40,6 +42,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
 
     public var state: () -> State = { State(enabled: true, trusted: false) }
     public var onToggleEnabled: () -> Void = {}
+    public var onToggleTiling: () -> Void = {}
     public var onOpenConfig: () -> Void = {}
     public var onRevealConfig: () -> Void = {}
     public var onReloadConfig: () -> Void = {}
@@ -106,6 +109,9 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         let toggle = action("Enabled", #selector(toggleEnabled))
         toggle.state = s.enabled ? .on : .off
         menu.addItem(toggle)
+        let tiling = s.enabled && s.trusted ? action("Tile Windows", #selector(toggleTiling)) : disabled("Tile Windows")
+        tiling.state = s.tiling ? .on : .off
+        menu.addItem(tiling)
 
         menu.addItem(.separator())
         let layoutsItem = NSMenuItem(title: "Layouts", action: nil, keyEquivalent: "")
@@ -150,6 +156,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     @objc private func toggleEnabled() { onToggleEnabled() }
+    @objc private func toggleTiling() { onToggleTiling() }
     @objc private func openConfig() { onOpenConfig() }
     @objc private func openNotice(_ sender: NSMenuItem) {
         if let url = sender.representedObject as? URL { NSWorkspace.shared.open(url) } else { onOpenConfig() }

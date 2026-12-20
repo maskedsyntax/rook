@@ -1,5 +1,6 @@
-/// Built-in shortcuts (Rectangle-compatible, so muscle memory carries over).
-/// In phase 2 these become the commented template written to config.toml.
+/// Built-in shortcuts. Snapping follows Rectangle's bindings so muscle memory
+/// carries over; tiling uses the Globe key, the way Pop!_OS uses Super.
+/// `Config.template` writes the same list to config.toml.
 public enum DefaultBindings {
     public static let all: [(shortcut: String, action: SnapAction)] = [
         ("ctrl+alt+left", .leftHalf),
@@ -27,5 +28,22 @@ public enum DefaultBindings {
 
         ("ctrl+alt+cmd+right", .nextDisplay),
         ("ctrl+alt+cmd+left", .previousDisplay),
+    ]
+
+    /// Avoids letters macOS already uses with 🌐 (A C D E F H M N Q).
+    public static let tiling: [(shortcut: String, action: TileAction)] = [
+        ("globe+left", .focusLeft),
+        ("globe+right", .focusRight),
+        ("globe+up", .focusUp),
+        ("globe+down", .focusDown),
+
+        ("globe+shift+left", .swapLeft),
+        ("globe+shift+right", .swapRight),
+        ("globe+shift+up", .swapUp),
+        ("globe+shift+down", .swapDown),
+
+        ("globe+o", .toggleOrientation),
+        ("globe+g", .toggleFloat),
+        ("globe+y", .toggleTiling),
     ]
 }
