@@ -192,6 +192,13 @@ let laptopVisible = CGRect(x: 0, y: 25, width: 1440, height: 875)
         #expect(c.description == "alt+cmd+return")
     }
 
+    @Test func globeModifier() throws {
+        let c = try KeyCombo.parse("fn+shift+left")
+        #expect(c.modifiers == [.globe, .shift])
+        #expect(c.description == "shift+globe+left")
+        #expect(try KeyCombo.parse("globe+o") == KeyCombo.parse("🌐+o"))
+    }
+
     @Test func punctuationKeys() throws {
         #expect(try KeyCombo.parse("ctrl+=").keyCode == 0x18)
         #expect(try KeyCombo.parse("ctrl+minus").keyCode == 0x1B)
@@ -206,7 +213,7 @@ let laptopVisible = CGRect(x: 0, y: 25, width: 1440, height: 875)
 
     @Test func allDefaultBindingsParse() throws {
         var seen = Set<KeyCombo>()
-        for (shortcut, _) in DefaultBindings.all {
+        for shortcut in DefaultBindings.all.map(\.shortcut) + DefaultBindings.tiling.map(\.shortcut) {
             let combo = try KeyCombo.parse(shortcut)
             #expect(seen.insert(combo).inserted, "duplicate binding \(shortcut)")
         }

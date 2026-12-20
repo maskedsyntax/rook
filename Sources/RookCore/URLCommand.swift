@@ -4,6 +4,7 @@ import Foundation
 ///
 ///     open -g rook://layout/coding        apply a layout
 ///     open -g rook://snap/left-half       snap the focused window
+///     open -g rook://tile/focus-left      run a tiling command
 ///     open -g rook://save-layout/coding   save the current windows (never overwrites)
 ///     open -g rook://reload               reload the config
 public enum URLCommand: Equatable, Sendable {
@@ -25,6 +26,9 @@ public enum URLCommand: Equatable, Sendable {
         case "snap":
             guard let action = SnapAction(rawValue: argument) else { return nil }
             self = .run(.snap(action))
+        case "tile":
+            guard let action = TileAction(rawValue: argument) else { return nil }
+            self = .run(.tile(action))
         case "save-layout":
             guard let name = LayoutCapture.sanitizedName(argument) else { return nil }
             self = .saveLayout(name)

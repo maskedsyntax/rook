@@ -5,6 +5,7 @@ import TOMLKit
 /// Something a shortcut can trigger.
 public enum Command: Equatable, Hashable, Sendable, CustomStringConvertible {
     case snap(SnapAction)
+    case tile(TileAction)
     case layout(String)
     case reloadConfig
 
@@ -17,6 +18,8 @@ public enum Command: Equatable, Hashable, Sendable, CustomStringConvertible {
             self = .layout(layout)
         } else if let action = SnapAction(rawValue: name) {
             self = .snap(action)
+        } else if let action = TileAction(rawValue: name) {
+            self = .tile(action)
         } else {
             return nil
         }
@@ -25,6 +28,7 @@ public enum Command: Equatable, Hashable, Sendable, CustomStringConvertible {
     public var description: String {
         switch self {
         case .snap(let a): return a.rawValue
+        case .tile(let a): return a.rawValue
         case .layout(let name): return "layout:\(name)"
         case .reloadConfig: return "reload-config"
         }
@@ -50,6 +54,7 @@ public struct Config: Equatable, Sendable {
     public var resizeStep: CGFloat
     public var bindings: [Binding]
     public var drag: DragConfig = DragConfig()
+    public var tiling: TilingConfig = TilingConfig()
     /// From config.toml first, then saved layout files (config wins on a name clash).
     public var layouts: [Layout] = []
     public var rules: [Rule] = []
@@ -59,9 +64,11 @@ public struct Config: Equatable, Sendable {
     }
 
     public static let `default`: Config = {
+        // DefaultBindings is covered by a test, so these can't fail at runtime.
         let bindings = DefaultBindings.all.map { shortcut, action in
-            // DefaultBindings is covered by a test, so this can't fail at runtime.
             Binding(shortcut: shortcut, combo: try! KeyCombo.parse(shortcut), command: .snap(action))
+        } + DefaultBindings.tiling.map { shortcut, action in
+            Binding(shortcut: shortcut, combo: try! KeyCombo.parse(shortcut), command: .tile(action))
         }
         return Config(gaps: Gaps(outer: 8, inner: 8), almostMaximize: 0.9, resizeStep: 40, bindings: bindings)
     }()
@@ -85,6 +92,16 @@ public struct DragConfig: Equatable, Sendable {
     public init() {}
 
     public var zones: DragZones { DragZones(bottom: bottomEdge) }
+}
+
+public struct TilingConfig: Equatable, Sendable {
+    /// Whether tiling is on at launch. The toggle-tiling shortcut flips it
+    /// until the next launch or config change.
+    public var enabled: Bool = false
+    /// Bundle ids whose windows are never tiled.
+    public var float: [String] = []
+
+    public init() {}
 }
 
 /// A config problem pinned to a line when we can find one.
@@ -121,7 +138,7 @@ public struct LayoutFile: Sendable {
 
 extension Config {
     static let reservedKeys: Set<String> = []
-    static let knownKeys: Set<String> = ["gaps", "almost_maximize", "resize_step", "keys", "drag", "layouts", "rules"]
+    static let knownKeys: Set<String> = ["gaps", "almost_maximize", "resize_step", "keys", "drag", "tiling", "layouts", "rules"]
 
     /// Parses a config file. Any error rejects the whole file so a half-valid
     /// config never replaces a working one. Warnings are for things that are
@@ -272,6 +289,14 @@ extension Config {
                     config.drag = parseDrag(table)
                 } else {
                     error("[drag] must be a table", key: "drag")
+                }
+            }
+
+            if let value = root["tiling"] {
+                if let table = value.table {
+                    config.tiling = parseTiling(table)
+                } else {
+                    error("[tiling] must be a table", key: "tiling")
                 }
             }
 
@@ -437,6 +462,8 @@ extension Config {
             if let v = table["modifier"] {
                 if let s = v.string, s == "none" {
                     drag.modifier = nil
+                } else if let s = v.string, let mods = KeyCombo.parseModifiers(s), mods.contains(.globe) {
+                    error("drag.modifier can't use globe; pick from ctrl, alt, shift, cmd", key: "modifier")
                 } else if let s = v.string, let mods = KeyCombo.parseModifiers(s) {
                     drag.modifier = mods
                 } else {
@@ -444,6 +471,25 @@ extension Config {
                 }
             }
             return drag
+        }
+
+        mutating func parseTiling(_ table: TOMLTable) -> TilingConfig {
+            var tiling = TilingConfig()
+            for key in table.keys where key != "enabled" && key != "float" {
+                warnings.append(ConfigError("unknown tiling setting '\(key)' (ignored)", line: line(of: key)))
+            }
+            if let v = table["enabled"] {
+                if let b = v.bool { tiling.enabled = b } else { error("tiling.enabled must be true or false", key: "enabled") }
+            }
+            if let v = table["float"] {
+                let ids = v.array?.compactMap { $0.string }
+                if let ids, ids.count == v.array?.count {
+                    tiling.float = ids
+                } else {
+                    error("tiling.float must be a list of bundle ids, e.g. [\"com.apple.calculator\"]", key: "float")
+                }
+            }
+            return tiling
         }
 
         /// `[keys]` replaces the defaults entirely, so the file is the whole truth.
@@ -483,7 +529,7 @@ extension Config {
         }
 
         static func closestAction(to name: String) -> String? {
-            let candidates = SnapAction.allCases.map(\.rawValue) + ["reload-config"]
+            let candidates = SnapAction.allCases.map(\.rawValue) + TileAction.allCases.map(\.rawValue) + ["reload-config"]
             let scored = candidates.map { ($0, editDistance(name, $0)) }
             guard let best = scored.min(by: { $0.1 < $1.1 }), best.1 <= 3 else { return nil }
             return best.0

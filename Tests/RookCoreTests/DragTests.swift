@@ -148,6 +148,14 @@ private let screen = CGRect(x: 0, y: 0, width: 1440, height: 900)
         #expect(KeyCombo.parseModifiers("ctrl+a") == nil)
         #expect(KeyCombo.parseModifiers("") == nil)
     }
+
+    @Test func dragModifierRejectsGlobe() {
+        guard case .failure(let e) = Config.parse("[drag]\nmodifier = \"globe+cmd\"") else {
+            Issue.record("expected an error")
+            return
+        }
+        #expect(e.message.contains("globe"))
+    }
 }
 
 @Suite struct UnsnapMemoryTests {

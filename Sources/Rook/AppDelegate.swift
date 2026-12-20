@@ -11,12 +11,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var drag = DragController(windows: windows)
     private lazy var layouts = LayoutRunner(windows: windows)
     private let windowObserver = WindowObserver()
+    private let tiling = TilingController()
+    private let globeTap = GlobeKeyTap()
     private let statusMenu = StatusMenu()
     private let configURL = ConfigLocation.url
     private lazy var watcher = ConfigWatcher(url: configURL, directories: [ConfigLocation.layoutsDirectory])
 
     private var config = Config.default
     private var enabled = true
+    /// Runtime tiling state: starts from `[tiling] enabled`, flipped by toggle-tiling.
+    private var tilingOn = false
+    private var configLoaded = false
     private var started = false
 
     /// Why the current file isn't in effect (nil = it is).
@@ -55,14 +60,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 trusted: Accessibility.isTrusted,
                 notices: notices,
                 layouts: config.layouts.map { ($0.name, shortcuts[$0.name]) },
-                launchAtLogin: LoginItem.isEnabled || LoginItem.needsApproval
+                launchAtLogin: LoginItem.isEnabled || LoginItem.needsApproval,
+                tiling: tilingOn
             )
         }
         statusMenu.onToggleEnabled = { [unowned self] in
             enabled.toggle()
             registerHotkeys()
             drag.active = enabled && started
+            updateTiling()
         }
+        statusMenu.onToggleTiling = { [unowned self] in run(.tile(.toggleTiling)) }
+        tiling.onChange = { [unowned self] in statusMenu.refreshIcon() }
         statusMenu.onOpenConfig = { [unowned self] in openConfig() }
         statusMenu.onRevealConfig = { [unowned self] in
             NSWorkspace.shared.activateFileViewerSelecting([configURL])
@@ -124,6 +133,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         registerHotkeys()
         drag.active = enabled
         windowObserver.watch(bundleIDs: Set(config.rules.map(\.app)))
+        updateTiling()
+    }
+
+    private func updateTiling() {
+        tiling.setActive(enabled && started && tilingOn)
     }
 
     // MARK: Config
@@ -146,14 +160,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         switch Config.parse(source, layoutFiles: ConfigLocation.layoutFiles()) {
         case .success(let result):
+            let previousTiling = config.tiling.enabled
             config = result.config
             configWarnings = result.warnings
+            // Follow the file when it changes the setting; otherwise keep the
+            // runtime toggle.
+            if !configLoaded || config.tiling.enabled != previousTiling { tilingOn = config.tiling.enabled }
+            configLoaded = true
+            tiling.engine = config.engine
+            // Rules place their apps' windows, so tiling leaves those alone.
+            tiling.floatApps = Set(config.tiling.float + config.rules.map(\.app))
             configError = nil
             windows.engine = config.engine
             drag.config = config.drag
             if started {
                 registerHotkeys()
                 windowObserver.watch(bundleIDs: Set(config.rules.map(\.app)))
+                // Gaps or float apps may have changed.
+                let wasActive = tiling.isActive
+                updateTiling()
+                if wasActive, tiling.isActive { tiling.configChanged() }
             }
             Log.app.notice("config loaded: \(self.config.bindings.count) keys, \(self.config.layouts.count) layouts, \(self.config.rules.count) rules, \(result.warnings.count) warnings")
         case .failure(let error):
@@ -176,14 +202,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func registerHotkeys() {
         HotkeyManager.shared.unregisterAll()
+        globeTap.setBindings([])
         hotkeyErrors.removeAll()
         defer { statusMenu.refreshIcon() }
-        guard enabled, started else { return }
+        guard enabled, started else {
+            globeTap.stop()
+            return
+        }
         defer {
             for problem in hotkeyErrors { Log.app.error("hotkey \(problem, privacy: .public)") }
         }
 
-        for binding in config.bindings {
+        let globe = config.bindings.filter { $0.combo.modifiers.contains(.globe) }
+        globeTap.setBindings(globe.map { binding in
+            let command = binding.command
+            return (binding.combo, { [unowned self] in run(command) })
+        })
+        if globe.isEmpty {
+            globeTap.stop()
+        } else if !globeTap.start() {
+            hotkeyErrors.append("Globe shortcuts need permission: allow rook in Privacy & Security > Input Monitoring")
+        }
+
+        for binding in config.bindings where !binding.combo.modifiers.contains(.globe) {
             let command = binding.command
             do {
                 try HotkeyManager.shared.register(binding.combo) { [unowned self] in
@@ -197,7 +238,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func run(_ command: Command) {
         switch command {
-        case .snap(let action): windows.perform(action)
+        case .snap(let action):
+            // Snapping a tiled window floats it first, so the tree lets go.
+            if tiling.isActive, let window = AXWindow.focused(), tiling.isTiled(window) { tiling.float(window) }
+            windows.perform(action)
+        case .tile(.toggleTiling):
+            guard enabled, started else { return NSSound.beep() }
+            tilingOn.toggle()
+            updateTiling()
+        case .tile(let action):
+            tiling.perform(action)
         case .reloadConfig: loadConfig()
         case .layout(let name):
             guard enabled, started, let layout = config.layout(named: name) else {

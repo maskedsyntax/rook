@@ -247,6 +247,7 @@ private let rightMonitor = FakeDisplay(uuid: "CCCC-3333", name: "LG HDR 4K", isM
         #expect(parse("rook://layout/coding") == .run(.layout("coding")))
         #expect(parse("rook://snap/left-half") == .run(.snap(.leftHalf)))
         #expect(parse("rook://reload") == .run(.reloadConfig))
+        #expect(parse("rook://tile/swap-up") == .run(.tile(.swapUp)))
         #expect(parse("rook://save-layout/My%20Setup") == .saveLayout("my-setup"))
         #expect(parse("ROOK://Layout/coding") == .run(.layout("coding")))
     }
@@ -254,6 +255,7 @@ private let rightMonitor = FakeDisplay(uuid: "CCCC-3333", name: "LG HDR 4K", isM
     @Test func rejects() {
         #expect(parse("rook://layout") == nil)
         #expect(parse("rook://snap/sideways") == nil)
+        #expect(parse("rook://tile/left-half") == nil)
         #expect(parse("rook://save-layout/%20") == nil)
         #expect(parse("rook://format-disk") == nil)
         #expect(parse("https://layout/coding") == nil)

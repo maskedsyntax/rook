@@ -11,6 +11,9 @@ public struct KeyCombo: Hashable, Sendable, CustomStringConvertible {
         public static let option = Modifiers(rawValue: 1 << 1)
         public static let shift = Modifiers(rawValue: 1 << 2)
         public static let command = Modifiers(rawValue: 1 << 3)
+        /// The Globe (🌐 / fn) key. Carbon hotkeys can't use it, so combos
+        /// with it go through a keyboard event tap instead.
+        public static let globe = Modifiers(rawValue: 1 << 4)
     }
 
     public let keyCode: UInt32
@@ -29,6 +32,7 @@ public struct KeyCombo: Hashable, Sendable, CustomStringConvertible {
         if modifiers.contains(.option) { parts.append("alt") }
         if modifiers.contains(.shift) { parts.append("shift") }
         if modifiers.contains(.command) { parts.append("cmd") }
+        if modifiers.contains(.globe) { parts.append("globe") }
         parts.append(keyName)
         return parts.joined(separator: "+")
     }
@@ -92,6 +96,7 @@ public struct KeyCombo: Hashable, Sendable, CustomStringConvertible {
         "alt": .option, "opt": .option, "option": .option, "⌥": .option,
         "shift": .shift, "⇧": .shift,
         "cmd": .command, "command": .command, "⌘": .command,
+        "globe": .globe, "fn": .globe, "🌐": .globe,
     ]
 
     static let canonicalName: [String: String] = [
