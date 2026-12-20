@@ -1,9 +1,12 @@
 /// Which apps never tile.
 public struct FloatRules: Sendable, Equatable {
-    /// Emulators and simulators show a device screen at a fixed shape, so
-    /// they always float. Android emulator windows come from a bare
-    /// `qemu-system-<arch>` executable with no bundle id.
-    public static let builtInBundleIDs: Set<String> = ["com.apple.iphonesimulator"]
+    /// Emulators, simulators and iPhone Mirroring show a device screen at a
+    /// fixed shape, so they always float. Android emulator windows come from
+    /// a bare `qemu-system-<arch>` executable with no bundle id.
+    public static let builtInBundleIDs: Set<String> = [
+        "com.apple.iphonesimulator", // Xcode's Simulator
+        "com.apple.ScreenContinuity", // iPhone Mirroring
+    ]
     public static let builtInExecutablePrefixes = ["qemu-system-"]
 
     /// From `[tiling] float` and rules: bundle ids, app names, or executable

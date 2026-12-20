@@ -29,8 +29,8 @@ extension Config {
     # set this to false to start with it off.
     enabled = true
     # Apps whose windows always float: bundle ids (osascript -e 'id of app
-    # "Calculator"'), app names, or executable names. Emulators and simulators
-    # (Xcode's Simulator, the Android emulator) always float.
+    # "Calculator"'), app names, or executable names. Xcode's Simulator, the
+    # Android emulator and iPhone Mirroring always float.
     float = []
 
     [drag]

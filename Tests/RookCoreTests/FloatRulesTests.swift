@@ -5,6 +5,7 @@ import Testing
     @Test func emulatorsAndSimulatorsAlwaysFloat() {
         let rules = FloatRules()
         #expect(rules.floats(bundleID: "com.apple.iphonesimulator", name: "Simulator", executable: "Simulator"))
+        #expect(rules.floats(bundleID: "com.apple.ScreenContinuity", name: "iPhone Mirroring", executable: "iPhone Mirroring"))
         #expect(rules.floats(bundleID: nil, name: "qemu-system-aarch64", executable: "qemu-system-aarch64"))
         #expect(rules.floats(bundleID: nil, name: nil, executable: "qemu-system-x86_64"))
         #expect(!rules.floats(bundleID: "com.google.Chrome", name: "Google Chrome", executable: "Google Chrome"))
