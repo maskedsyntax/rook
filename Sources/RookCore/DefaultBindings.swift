@@ -1,6 +1,6 @@
-/// Built-in shortcuts. Snapping follows Rectangle's bindings so muscle memory
-/// carries over; tiling uses the Globe key, the way Pop!_OS uses Super.
-/// `Config.template` writes the same list to config.toml.
+/// Built-in shortcuts. Tiling uses the Globe key, the way Pop!_OS uses Super;
+/// snapping (for floating windows) follows Rectangle's bindings so muscle
+/// memory carries over. `Config.template` writes the same lists, tiling first.
 public enum DefaultBindings {
     public static let all: [(shortcut: String, action: SnapAction)] = [
         ("ctrl+alt+left", .leftHalf),

@@ -1,6 +1,6 @@
 # rook
 
-A window manager for macOS with keyboard shortcuts, drag-to-snap, saved layouts, and rules for new windows. Runs in the menu bar. Configured in TOML.
+A tiling window manager for macOS. Windows share the screen automatically, and you move between them with the Globe (🌐) key. Windows you take out of the tiling can be snapped with keyboard shortcuts, saved layouts, and rules. Runs in the menu bar. Configured in TOML.
 
 ## Install
 
@@ -18,9 +18,38 @@ To start rook automatically, choose **Launch at Login** from its menu. If macOS 
 
 The Homebrew cask is not ready for installation yet.
 
-## Keyboard shortcuts
+## Tiling
 
-Shortcuts act on the focused window. The defaults follow Rectangle's bindings.
+rook tiles every window when it starts. Each display is split between its windows:
+
+- A new window splits the focused window's space in two, along its longer side.
+- Closing or minimizing a window gives its space back to its neighbour.
+- Each desktop (Space) keeps its own arrangement, so switching desktops and back leaves windows where they were.
+- Windows slide into place. Moving or resizing a tiled window by hand puts it back when you let go.
+
+| Shortcut | Action |
+| --- | --- |
+| 🌐 + arrows | Focus the window in that direction |
+| 🌐 + Shift + arrows | Swap with the window in that direction |
+| 🌐 + O | Flip the split between side by side and stacked |
+| 🌐 + G | Float the focused window, or tile it again |
+| 🌐 + Y | Turn tiling off or on until rook restarts |
+
+**Tile Windows** in the menu does the same as 🌐 + Y. If tapping 🌐 on its own opens the emoji picker, set **System Settings > Keyboard > Press 🌐 key to** to **Do Nothing**.
+
+Dialogs, panels, windows that can't be resized, and full-screen windows always float. To float every window of an app, list its bundle identifier:
+
+```toml
+[tiling]
+enabled = true
+float = ["com.apple.calculator"]
+```
+
+Set `enabled = false` to start rook with tiling off.
+
+## Snapping
+
+Snapping places a window in a fixed part of the screen. It's for floating windows: snapping a tiled window floats it first. The shortcuts follow Rectangle's bindings.
 
 | Shortcut | Action |
 | --- | --- |
@@ -46,25 +75,29 @@ rook creates a config with the defaults on first launch. Edits apply when you sa
 
 ```toml
 gaps = { outer = 8, inner = 8 }
+animation_duration = 0.2
 almost_maximize = 0.9
 resize_step = 40
 ```
 
-Gaps and resize steps are in points. `almost_maximize` is the fraction of the screen to fill. Use `gaps = 8` to set both gaps to the same value.
+Gaps and resize steps are in points. Use `gaps = 8` to set both gaps to the same value. `animation_duration` is in seconds; `0` moves windows instantly. `almost_maximize` is the fraction of the screen to fill.
+
+Chromium and Electron apps, such as Chrome, Slack, and VS Code, redraw too slowly to resize smoothly, so they glide into place and change size in one step. To treat another app the same way, add it to `animation_move_only = ["<bundle id>"]`.
 
 The `[keys]` table replaces all default bindings. Edit the generated table to keep the shortcuts you want, or start with a smaller set:
 
 ```toml
 [keys]
-"ctrl+alt+left" = "left-half"
-"ctrl+alt+right" = "right-half"
+"globe+left" = "focus-left"
+"globe+right" = "focus-right"
+"globe+shift+left" = "swap-left"
+"globe+shift+right" = "swap-right"
 "ctrl+alt+return" = "maximize"
-"ctrl+alt+delete" = "restore"
 "ctrl+alt+r" = "reload-config"
 "ctrl+alt+1" = "layout:coding"
 ```
 
-Use `"none"` as the action to disable a binding. Layout shortcuts need a layout with the matching name.
+Modifiers are `ctrl`, `alt`, `shift`, `cmd`, and `globe`. Use `"none"` as the action to disable a binding. Layout shortcuts need a layout with the matching name. The generated config lists every action.
 
 ### Mouse controls
 
@@ -116,7 +149,7 @@ Applying a layout launches missing apps, waits for their windows, and brings the
 
 ### Window rules
 
-Rules place new windows as they open. Existing windows are left where they are.
+Rules place new windows as they open. Existing windows are left where they are. Apps with a rule float instead of tiling, so the rule decides where their windows go.
 
 ```toml
 [[rules]]
@@ -131,24 +164,26 @@ Rules accept the same `title`, `rect`, and `display` options as layout entries. 
 Use `rook://` URLs from a terminal, Shortcuts, or Raycast:
 
 ```sh
+open -g rook://tile/focus-left
 open -g rook://layout/coding
 open -g rook://snap/left-half
 open -g rook://save-layout/coding
 open -g rook://reload
 ```
 
-`save-layout` saves the current arrangement and refuses to overwrite an existing file. `-g` opens the URL in the background; applying a layout still brings its first app to the front.
+`tile` accepts any tiling action. `save-layout` saves the current arrangement and refuses to overwrite an existing file. `-g` opens the URL in the background; applying a layout still brings its first app to the front.
 
 ## Limitations
 
 - rook cannot create or switch Spaces, or move windows between them. Layouts only see windows on the current Space.
-- Native fullscreen windows cannot be resized. A window placed on a display with a fullscreen app may be hidden behind it on that display's desktop.
-- Some apps enforce minimum window sizes or resize in fixed increments, so exact placement is not always possible.
+- Tiling reads which Space each display shows through a private macOS interface, as yabai and Amethyst do.
+- Native full-screen windows cannot be resized and are never tiled. A window placed on a display with a full-screen app may be hidden behind it on that display's desktop.
+- Some apps enforce minimum window sizes or resize in fixed increments, so a tile may not be filled exactly.
 
 If a layout cannot place an app, check rook's menu for the reason. For logs:
 
 ```sh
-log stream --predicate 'subsystem == "dev.maskedsyntax.rook"'
+/usr/bin/log stream --predicate 'subsystem == "dev.maskedsyntax.rook"'
 ```
 
 ## Building

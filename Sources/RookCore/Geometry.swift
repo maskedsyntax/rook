@@ -28,7 +28,7 @@ public struct UnitRect: Equatable, Hashable, Sendable {
 public struct Gaps: Equatable, Sendable {
     /// Space between windows and the screen edge.
     public var outer: CGFloat
-    /// Space between two adjacent snapped windows.
+    /// Space between two adjacent tiled or snapped windows.
     public var inner: CGFloat
 
     public init(outer: CGFloat, inner: CGFloat) {

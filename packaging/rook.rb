@@ -10,7 +10,7 @@ cask "rook" do
 
   url "https://github.com/maskedsyntax/rook/releases/download/v#{version}/Rook-#{version}.zip"
   name "rook"
-  desc "Keyboard window snapping and saved layouts"
+  desc "Tiling window manager with keyboard shortcuts"
   homepage "https://github.com/maskedsyntax/rook"
 
   depends_on macos: ">= :sonoma"
