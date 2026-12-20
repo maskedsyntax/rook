@@ -78,7 +78,10 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
             ?? NSImage(systemSymbolName: "rectangle.split.2x1", accessibilityDescription: description)
         image?.isTemplate = true
         item.button?.image = image
-        item.button?.toolTip = s.notices.first { $0.kind == .error }.map { "rook: \($0.text)" } ?? description
+        // No tooltip in the healthy state: a plain "rook" pill was popping up over other apps.
+        let tip = s.notices.first { $0.kind == .error }.map { "rook: \($0.text)" }
+            ?? (description == "rook" ? nil : description)
+        if item.button?.toolTip != tip { item.button?.toolTip = tip }
     }
 
     /// Rebuilt on every open so it always reflects live state.
