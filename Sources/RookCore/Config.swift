@@ -103,7 +103,8 @@ public struct TilingConfig: Equatable, Sendable {
     /// Whether tiling is on at launch. The toggle-tiling shortcut flips it
     /// until the next launch or config change.
     public var enabled: Bool = true
-    /// Bundle ids whose windows are never tiled.
+    /// Apps whose windows are never tiled: bundle ids, app names or
+    /// executable names. Emulators and simulators float without being listed.
     public var float: [String] = []
 
     public init() {}

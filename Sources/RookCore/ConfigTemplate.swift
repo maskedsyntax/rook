@@ -28,8 +28,9 @@ extension Config {
     # focused one in two. globe+y turns tiling off and on until rook restarts;
     # set this to false to start with it off.
     enabled = true
-    # Apps whose windows always float, by bundle id
-    # (osascript -e 'id of app "Calculator"').
+    # Apps whose windows always float: bundle ids (osascript -e 'id of app
+    # "Calculator"'), app names, or executable names. Emulators and simulators
+    # (Xcode's Simulator, the Android emulator) always float.
     float = []
 
     [drag]

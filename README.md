@@ -49,7 +49,7 @@ A stack is several windows sharing one tile, like tabs. A tab bar above the tile
 
 **Tile Windows** in the menu does the same as 🌐 + Y. If tapping 🌐 on its own opens the emoji picker, set **System Settings > Keyboard > Press 🌐 key to** to **Do Nothing**.
 
-Dialogs, panels, windows that can't be resized, and full-screen windows always float. To float every window of an app, list its bundle identifier:
+Dialogs, panels, windows that can't be resized, full-screen windows, and emulators and simulators (Xcode's Simulator and the Android emulator) always float. To float every window of an app, list its bundle identifier, app name, or executable name:
 
 ```toml
 [tiling]

@@ -169,7 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             configLoaded = true
             tiling.engine = config.engine
             // Rules place their apps' windows, so tiling leaves those alone.
-            tiling.floatApps = Set(config.tiling.float + config.rules.map(\.app))
+            tiling.floatRules = FloatRules(config.tiling.float + config.rules.map(\.app))
             configError = nil
             windows.engine = config.engine
             WindowAnimator.shared.duration = config.animationDuration

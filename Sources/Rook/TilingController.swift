@@ -26,8 +26,8 @@ final class TilingController {
     static let tabBarHeight: CGFloat = 26
 
     var engine = SnapEngine()
-    /// Bundle ids that never tile: `[tiling] float` plus apps with rules.
-    var floatApps: Set<String> = []
+    /// Apps that never tile: emulators, `[tiling] float`, and apps with rules.
+    var floatRules = FloatRules()
     var onChange: () -> Void = {}
 
     private(set) var isActive = false
@@ -126,8 +126,7 @@ final class TilingController {
     func configChanged() {
         guard isActive else { return }
         for (id, window) in windows {
-            if let bundleID = NSRunningApplication(processIdentifier: window.pid)?.bundleIdentifier,
-               floatApps.contains(bundleID) { remove(id) }
+            if floats(window.pid) { remove(id) }
         }
         reconcile(Set(tracker.watchedPIDs))
         relayout(Set(visibleKeys().keys))
@@ -497,7 +496,7 @@ final class TilingController {
         guard let app = NSRunningApplication(processIdentifier: pid),
               app.activationPolicy == .regular, !app.isHidden
         else { return [] }
-        if let bundleID = app.bundleIdentifier, floatApps.contains(bundleID) { return [] }
+        if floats(pid) { return [] }
         tracker.watchWindows(of: pid, all)
         let ids = Set(all.compactMap(\.windowID))
         for (id, owner) in floated where owner == pid && !ids.contains(id) { floated[id] = nil }
@@ -509,9 +508,13 @@ final class TilingController {
               window.subrole == kAXStandardWindowSubrole,
               !window.isMinimized, !window.isFullscreen, window.isResizable
         else { return false }
-        if let bundleID = NSRunningApplication(processIdentifier: window.pid)?.bundleIdentifier,
-           floatApps.contains(bundleID) { return false }
-        return true
+        return !floats(window.pid)
+    }
+
+    private func floats(_ pid: pid_t) -> Bool {
+        guard let app = NSRunningApplication(processIdentifier: pid) else { return false }
+        return floatRules.floats(bundleID: app.bundleIdentifier, name: app.localizedName,
+                                 executable: app.executableURL?.lastPathComponent)
     }
 
     /// Adds a window to the tree of `destination`, or else of the display
