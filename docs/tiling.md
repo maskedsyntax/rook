@@ -1,9 +1,9 @@
 # Auto-tiling
 
-Status: design, branch `scrolling`. Niri-style scrolling stays the long-term
-direction; tiling comes first because it needs the same groundwork (global
-window tracking, floating rules, model/AX reconciliation) without the hard
-macOS problems (off-screen windows, animation).
+Status: implemented (milestones 1 and 2). rook's layout model is a
+Pop!_OS-style split tree. A niri-style scrolling layout was considered first
+and dropped: on macOS it would need off-screen windows and smooth animation
+of many windows, which the Accessibility API handles poorly.
 
 ## Behaviour (modelled on Pop!_OS auto-tiling)
 
