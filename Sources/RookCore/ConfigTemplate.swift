@@ -16,6 +16,14 @@ extension Config {
     # Points added/removed on each side by "larger" / "smaller".
     resize_step = 40
 
+    # Seconds a window takes to slide into place when snapped or tiled.
+    # 0 places windows instantly.
+    animation_duration = 0.2
+    # Apps that redraw too slowly to resize smoothly: they glide into place and
+    # change size in one step. Chromium and Electron apps (Chrome, Brave, Slack,
+    # VS Code…) are detected automatically; list any others by bundle id.
+    animation_move_only = []
+
     [drag]
     # Mouse features. Both are off by default; with both off rook never
     # watches the mouse at all.
@@ -33,8 +41,9 @@ extension Config {
 
     [tiling]
     # Auto-tiling: every window on a display shares the screen, and a new
-    # window splits the focused one in two. globe+y turns it on and off.
-    enabled = false
+    # window splits the focused one in two. globe+y turns it off and on until
+    # rook restarts; set this to false to start with tiling off.
+    enabled = true
     # Apps whose windows always float, by bundle id.
     float = []
 

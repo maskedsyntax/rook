@@ -172,6 +172,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             tiling.floatApps = Set(config.tiling.float + config.rules.map(\.app))
             configError = nil
             windows.engine = config.engine
+            WindowAnimator.shared.duration = config.animationDuration
+            WindowAnimator.shared.moveOnlyApps = Set(config.animationMoveOnly)
             drag.config = config.drag
             if started {
                 registerHotkeys()

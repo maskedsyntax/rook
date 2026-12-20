@@ -139,8 +139,14 @@ public final class WindowTracker {
             onEvent(.windowsChanged(pid))
             // New windows often aren't on screen yet when created is sent.
             windowsChangedLater(pid, after: 400)
-        case kAXUIElementDestroyedNotification, kAXWindowMiniaturizedNotification, kAXWindowDeminiaturizedNotification:
+        case kAXUIElementDestroyedNotification:
             onEvent(.windowsChanged(pid))
+        case kAXWindowMiniaturizedNotification, kAXWindowDeminiaturizedNotification:
+            // The genie animation takes about half a second. Until it ends, a
+            // minimizing window is still on screen (and may not say it's
+            // minimized yet), and a restoring one isn't on screen yet.
+            onEvent(.windowsChanged(pid))
+            windowsChangedLater(pid, after: 700)
         case kAXFocusedWindowChangedNotification:
             onEvent(.focusChanged(pid))
         case kAXWindowMovedNotification, kAXWindowResizedNotification:

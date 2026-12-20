@@ -10,6 +10,9 @@ final class WindowController {
     var engine = SnapEngine()
     private var memory = WindowMemory()
     private var placementRevisions: [CGWindowID: UUID] = [:]
+    /// Where each window ended up after rook last placed it.
+    private var placed: [CGWindowID: CGRect] = [:]
+    private let animator = WindowAnimator.shared
 
     /// Keyboard entry point: acts on the focused window.
     func perform(_ action: SnapAction) {
@@ -25,15 +28,16 @@ final class WindowController {
     ///   - before: frame to remember as the restore point; defaults to the current frame.
     ///   - cycle: whether repeated presses walk the action's size cycle.
     func perform(_ action: SnapAction, on window: AXWindow, display: Display? = nil, before: CGRect? = nil, cycle: Bool = false) {
+        let id = window.windowID
+        // Mid-animation, act on where the window is going, not where it is.
         guard !window.isFullscreen,
               !window.isMinimized,
-              let current = window.frame,
+              let current = id.flatMap({ animator.target(of: $0) }) ?? window.frame,
               let display = display ?? DisplayManager.display(for: current)
         else {
             NSSound.beep()
             return
         }
-        let id = window.windowID
         if let id { placementRevisions[id] = UUID() }
         let before = before ?? current
 
@@ -43,7 +47,7 @@ final class WindowController {
                 NSSound.beep()
                 return
             }
-            window.setFrame(original)
+            animator.animate(window, to: original)
 
         case .nextDisplay, .previousDisplay:
             guard let target = DisplayManager.neighbor(of: display, offset: action == .nextDisplay ? 1 : -1) else {
@@ -69,12 +73,13 @@ final class WindowController {
     ///   and restored positions can land after our placement.
     func place(_ rect: LayoutRect, on window: AXWindow, display: Display, verify: Bool = false) {
         defer {
-            if verify, let id = window.windowID,
-               let revision = placementRevisions[id], let placed = window.frame {
-                DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(500)) { [weak self] in
+            if verify, let id = window.windowID, let revision = placementRevisions[id] {
+                let wait = 500 + Int(animator.duration * 1000)
+                DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(wait)) { [weak self] in
                     MainActor.assumeIsolated {
                         // A newer snap or layout takes precedence over this retry.
-                        guard let self, self.placementRevisions[id] == revision else { return }
+                        guard let self, self.placementRevisions[id] == revision,
+                              !self.animator.isAnimating(id), let placed = self.placed[id] else { return }
                         guard let now = window.frame, !now.isApproximately(placed, tolerance: 2) else { return }
                         Log.layout.notice("  window moved itself to \(String(describing: now), privacy: .public); placing again")
                         self.place(rect, on: window, display: display)
@@ -110,7 +115,18 @@ final class WindowController {
 
     private func apply(_ target: CGRect, to window: AXWindow, area: CGRect, action: SnapAction?, id: CGWindowID?, before: CGRect, retry: Bool = true) {
         let start = window.frame
-        var final = window.setFrame(target) ?? target
+        // Recorded up front so a second press during the animation cycles.
+        if let id { memory.record(window: id, action: action, before: before, after: target) }
+        animator.animate(window, to: target) { [weak self] accepted in
+            self?.finish(target, accepted: accepted ?? target, window: window, area: area, action: action,
+                         id: id, before: before, start: start, retry: retry)
+        }
+    }
+
+    /// After the window reached (or was refused) its target.
+    private func finish(_ target: CGRect, accepted: CGRect, window: AXWindow, area: CGRect, action: SnapAction?,
+                        id: CGWindowID?, before: CGRect, start: CGRect?, retry: Bool) {
+        var final = accepted
 
         // Some apps (Java ones like IntelliJ) cap the size to the display the
         // window was on and only catch up once the move has landed. If it came
@@ -137,7 +153,8 @@ final class WindowController {
         }
 
         if let id {
-            memory.record(window: id, action: action, before: before, after: final)
+            placed[id] = final
+            memory.settle(window: id, at: final)
         }
     }
 }

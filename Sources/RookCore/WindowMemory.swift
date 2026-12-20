@@ -55,6 +55,11 @@ public struct WindowMemory: Sendable {
         entries.removeValue(forKey: window)?.original
     }
 
+    /// Corrects where the window ended up, after the app accepted its frame.
+    public mutating func settle(window: UInt32, at frame: CGRect) {
+        entries[window]?.lastFrame = frame
+    }
+
     public mutating func forget(window: UInt32) {
         entries.removeValue(forKey: window)
     }
