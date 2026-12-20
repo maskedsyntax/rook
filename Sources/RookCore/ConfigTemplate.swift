@@ -56,7 +56,9 @@ extension Config {
     #
     # Tiling actions:
     #   focus-left focus-right focus-up focus-down
-    #   swap-left swap-right swap-up swap-down
+    #   swap-left swap-right swap-up swap-down    (past the edge: next display)
+    #   resize-left resize-right resize-up resize-down
+    #   stack-left stack-right stack-up stack-down unstack next-tab previous-tab
     #   toggle-orientation toggle-float toggle-tiling
     #
     # Snapping actions (a tiled window floats first):
@@ -78,6 +80,17 @@ extension Config {
     "globe+shift+right" = "swap-right"
     "globe+shift+up" = "swap-up"
     "globe+shift+down" = "swap-down"
+    "globe+alt+left" = "resize-left"
+    "globe+alt+right" = "resize-right"
+    "globe+alt+up" = "resize-up"
+    "globe+alt+down" = "resize-down"
+    "globe+cmd+left" = "stack-left"
+    "globe+cmd+right" = "stack-right"
+    "globe+cmd+up" = "stack-up"
+    "globe+cmd+down" = "stack-down"
+    "globe+u" = "unstack"
+    "globe+]" = "next-tab"
+    "globe+[" = "previous-tab"
     "globe+o" = "toggle-orientation"
     "globe+g" = "toggle-float"
     "globe+y" = "toggle-tiling"

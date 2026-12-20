@@ -104,8 +104,20 @@ floating windows. A snap action on a tiled window floats it first, then snaps.
 4. `TilingController`: auto-tile one display, focus, swap, orientation,
    float toggle and float rules, tiling on/off, tile existing windows on enable
 
-Later: resizing splits (keys and mouse), stacks (tabs), multiple displays,
-drag-to-swap, moving windows between displays.
+## Milestone 2 (done)
+
+- Resizing splits: 🌐 + Option + arrows move the tile's edge on that side
+  (or the opposite edge at the screen border); dragging an edge by hand
+  moves the split under it (`TileTree.fit`).
+- Stacks: a leaf holds several windows, one on top. rook draws the tab bar
+  as its own panel in a strip left free above the tile, since it can't draw
+  inside other apps' windows.
+- Multiple displays: focus and swap carry on to the nearest display in
+  that direction; next/previous-display moves a tiled window between
+  displays' trees.
+- Drag to swap: dropping a window on another tile swaps them, across
+  displays too; dropping on an empty display moves it there. Changes made
+  without the mouse held are the app's own and are undone.
 
 ## Open questions
 

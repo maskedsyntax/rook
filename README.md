@@ -25,15 +25,27 @@ rook tiles every window when it starts. Each display is split between its window
 - A new window splits the focused window's space in two, along its longer side.
 - Closing or minimizing a window gives its space back to its neighbour.
 - Each desktop (Space) keeps its own arrangement, so switching desktops and back leaves windows where they were.
-- Windows slide into place. Moving or resizing a tiled window by hand puts it back when you let go.
+- Windows slide into place.
 
 | Shortcut | Action |
 | --- | --- |
 | 🌐 + arrows | Focus the window in that direction |
 | 🌐 + Shift + arrows | Swap with the window in that direction |
+| 🌐 + Option + arrows | Move the focused tile's edge in that direction |
+| 🌐 + Command + arrows | Stack the window onto the tile in that direction |
+| 🌐 + U | Take the window out of its stack |
+| 🌐 + ] / [ | Next / previous window in the stack |
 | 🌐 + O | Flip the split between side by side and stacked |
 | 🌐 + G | Float the focused window, or tile it again |
 | 🌐 + Y | Turn tiling off or on until rook restarts |
+
+Focus and swap continue onto the next display when there's no window in that direction, so 🌐 + Shift + arrows also moves a window between displays. Ctrl + Option + Command + Left / Right moves a tiled window to the previous or next display's tiling.
+
+Resize a tile by dragging its edge: the split moves to match. Drag a window onto another tile to swap them, on the same display or another one, or onto an empty display to move it there. Anything else you do by hand is undone when you let go, and so are changes an app makes to its own window.
+
+### Stacks
+
+A stack is several windows sharing one tile, like tabs. A tab bar above the tile shows each window's app and title; click a tab to switch. Focusing a window in a stack any other way, such as with Command + \` or the Dock, also brings it to the front.
 
 **Tile Windows** in the menu does the same as 🌐 + Y. If tapping 🌐 on its own opens the emoji picker, set **System Settings > Keyboard > Press 🌐 key to** to **Do Nothing**.
 
@@ -165,6 +177,7 @@ Use `rook://` URLs from a terminal, Shortcuts, or Raycast:
 
 ```sh
 open -g rook://tile/focus-left
+open -g rook://tile/stack-right
 open -g rook://layout/coding
 open -g rook://snap/left-half
 open -g rook://save-layout/coding

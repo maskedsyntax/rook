@@ -42,6 +42,19 @@ public enum DefaultBindings {
         ("globe+shift+up", .swapUp),
         ("globe+shift+down", .swapDown),
 
+        ("globe+alt+left", .resizeLeft),
+        ("globe+alt+right", .resizeRight),
+        ("globe+alt+up", .resizeUp),
+        ("globe+alt+down", .resizeDown),
+
+        ("globe+cmd+left", .stackLeft),
+        ("globe+cmd+right", .stackRight),
+        ("globe+cmd+up", .stackUp),
+        ("globe+cmd+down", .stackDown),
+        ("globe+u", .unstack),
+        ("globe+]", .nextTab),
+        ("globe+[", .previousTab),
+
         ("globe+o", .toggleOrientation),
         ("globe+g", .toggleFloat),
         ("globe+y", .toggleTiling),

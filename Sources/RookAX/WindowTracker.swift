@@ -21,6 +21,8 @@ public final class WindowTracker {
         case focusChanged(pid_t)
         /// A window moved or resized (by the app, the user, or rook).
         case frameChanged(pid_t, AXWindow)
+        /// One of the app's windows changed its title.
+        case titleChanged(pid_t)
     }
 
     public var onEvent: (Event) -> Void = { _ in }
@@ -100,7 +102,7 @@ public final class WindowTracker {
 
     private static let appNotifications = [
         kAXWindowCreatedNotification, kAXFocusedWindowChangedNotification,
-        kAXWindowMovedNotification, kAXWindowResizedNotification,
+        kAXWindowMovedNotification, kAXWindowResizedNotification, kAXTitleChangedNotification,
     ]
     private static let windowNotifications = [
         kAXUIElementDestroyedNotification, kAXWindowMiniaturizedNotification, kAXWindowDeminiaturizedNotification,
@@ -149,6 +151,8 @@ public final class WindowTracker {
             windowsChangedLater(pid, after: 700)
         case kAXFocusedWindowChangedNotification:
             onEvent(.focusChanged(pid))
+        case kAXTitleChangedNotification:
+            onEvent(.titleChanged(pid))
         case kAXWindowMovedNotification, kAXWindowResizedNotification:
             onEvent(.frameChanged(pid, AXWindow(element: element, app: AXUIElementCreateApplication(pid), pid: pid)))
         default:

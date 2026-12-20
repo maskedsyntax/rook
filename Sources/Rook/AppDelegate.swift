@@ -241,8 +241,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func run(_ command: Command) {
         switch command {
         case .snap(let action):
-            // Snapping a tiled window floats it first, so the tree lets go.
-            if tiling.isActive, let window = AXWindow.focused(), tiling.isTiled(window) { tiling.float(window) }
+            if tiling.isActive, let window = AXWindow.focused(), tiling.isTiled(window) {
+                // A tiled window moves into the other display's tiling.
+                if action == .nextDisplay || action == .previousDisplay {
+                    guard let frame = window.frame, let display = DisplayManager.display(for: frame),
+                          let target = DisplayManager.neighbor(of: display, offset: action == .nextDisplay ? 1 : -1)
+                    else { return NSSound.beep() }
+                    return tiling.move(window, to: target)
+                }
+                // Any other snap floats it first, so the tree lets go.
+                tiling.float(window)
+            }
             windows.perform(action)
         case .tile(.toggleTiling):
             guard enabled, started else { return NSSound.beep() }
